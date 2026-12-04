@@ -5,6 +5,8 @@
 #include <ctime>
 #include <cstdio>
 #include <stdexcept>
+#include <QRegularExpression>
+#include <QString>
 namespace {
 // строки в программе хранятся в UTF-8, а wregex работает с широкими символами
 std::wstring toWide(const std::string &s)
@@ -25,16 +27,17 @@ std::string Validator::trim(const std::string &s)
 bool Validator::checkName(std::string &value)
 {
     value = trim(value);
-    try {
-        static const std::wregex re(
-            L"^[A-Za-z\u0410-\u044F\u0401\u0451]"
-            L"([A-Za-z0-9\u0410-\u044F\u0401\u0451 \\-]*"
-            L"[A-Za-z0-9\u0410-\u044F\u0401\u0451])?$");
-        return std::regex_match(toWide(value), re);
-    } catch (const std::exception &) {
-        return false;               // например, некорректный UTF-8
+        static const QRegularExpression re(
+            QStringLiteral(
+                "^[A-Za-zА-Яа-яЁё]"
+                "([A-Za-zА-Яа-яЁё0-9 \\-]*"
+                "[A-Za-zА-Яа-яЁё0-9])?$"
+            )
+        );
+
+        return re.match(QString::fromStdString(value)).hasMatch();
     }
-}
+
 bool Validator::checkEmail(std::string &value)
 {
     static const std::regex re(
