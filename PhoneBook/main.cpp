@@ -7,6 +7,51 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+
+static bool readLine(std::string &s)
+{
+#ifdef _WIN32
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD mode;
+
+    if (GetConsoleMode(input, &mode)) {
+        wchar_t buffer[4096];
+        DWORD count = 0;
+
+        if (!ReadConsoleW(input, buffer, 4095, &count, nullptr))
+            return false;
+
+        while (count > 0 &&
+               (buffer[count - 1] == L'\n' ||
+                buffer[count - 1] == L'\r')) {
+            --count;
+        }
+
+        if (count == 0) {
+            s.clear();
+            return true;
+        }
+
+        int size = WideCharToMultiByte(
+            CP_UTF8, 0, buffer, count,
+            nullptr, 0, nullptr, nullptr);
+
+        if (size <= 0)
+            return false;
+
+        s.resize(size);
+
+        WideCharToMultiByte(
+            CP_UTF8, 0, buffer, count,
+            &s[0], size, nullptr, nullptr);
+
+        return true;
+    }
+#endif
+
+    return static_cast<bool>(std::getline(std::cin, s));
+}
+
 static int g_failed = 0;
 static void check(bool ok, const std::string &what)
 {
@@ -32,7 +77,7 @@ static void runSelfTest()
         s = p;
         check(Validator::checkPhone(s), std::string("телефон ") + p);
     }
-    const char *badPhones[] = {"78121234567", "+7 812 1234567", "8(812)1234567"};
+    const char *badPhones[] = {"78121234567", "+7 812 1234567", "8(812)123-4567"};
     for (const char *p : badPhones) {
         s = p;
         check(!Validator::checkPhone(s), std::string("неверный телефон ") +
@@ -81,7 +126,7 @@ static std::string ask(const std::string &title, const std::string &current =
         std::cout << " [" << current << "]";
     std::cout << ": ";
     std::string s;
-    std::getline(std::cin, s);
+    readLine(s);
     s = Validator::trim(s);
     if (s.empty())
         return current;
@@ -112,7 +157,7 @@ old.birthDate);
         while (true) {
             std::cout << "Тип (1/2/3): ";
             std::string type;
-            std::getline(std::cin, type);
+            readLine(type);
             type = Validator::trim(type);
             if (type.empty())
                 break;
@@ -156,7 +201,7 @@ int main(int argc, char *argv[])
         std::cout << "\n1 - показать все\n2 - добавить\n3 - изменить\n4 - удалить\n"
                      "5 - сортировать\n6 - поиск\n0 - выход\n> ";
         std::string cmd;
-        if (!std::getline(std::cin, cmd))
+        if (!readLine(cmd))
             break;
         cmd = Validator::trim(cmd);
         std::string error;

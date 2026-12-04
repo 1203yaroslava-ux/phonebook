@@ -22,19 +22,28 @@ std::string Validator::trim(const std::string &s)
     std::string::size_type e = s.find_last_not_of(spaces);
     return s.substr(b, e - b + 1);
 }
+
 bool Validator::checkName(std::string &value)
 {
     value = trim(value);
-    try {
-        static const std::wregex re(
-            L"^[A-Za-z\u0410-\u044F\u0401\u0451]"
-            L"([A-Za-z0-9\u0410-\u044F\u0401\u0451 \\-]*"
-            L"[A-Za-z0-9\u0410-\u044F\u0401\u0451])?$");
-        return std::regex_match(toWide(value), re);
-    } catch (const std::exception &) {
-        return false;               // например, некорректный UTF-8
-    }
+
+    // Русские буквы в кодировке UTF-8
+    static const std::string letter =
+        "([A-Za-z]|"
+        "\xD0[\x90-\xBF]|"
+        "\xD1[\x80-\x8F]|"
+        "\xD0\x81|"
+        "\xD1\x91)";
+
+    static const std::regex re(
+        "^" + letter +
+        "((" + letter + "|[0-9 -])*"
+        "(" + letter + "|[0-9]))?$"
+    );
+
+    return std::regex_match(value, re);
 }
+
 bool Validator::checkEmail(std::string &value)
 {
     static const std::regex re(
